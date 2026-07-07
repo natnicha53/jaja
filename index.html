@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจัดการงานและบันทึกการบ้าน (To-Do List)</title>
+    
+    <!-- ส่วนของ CSS สำหรับตกแต่งหน้าเว็บ -->
+    <style>
+        /* กำหนดตัวแปรสีสำหรับโหมดปกติ (Light Mode) */
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --primary-color: #4a90e2;
+            --success-color: #2ecc71;
+            --warning-color: #f1c40f;
+            --danger-color: #e74c3c;
+            --border-color: #e0e0e0;
+        }
+
+        /* กำหนดตัวแปรสีสำหรับโหมดมืด (Dark Mode) */
+        [data-theme="dark"] {
+            --bg-color: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --text-color: #ffffff;
+            --border-color: #444444;
+        }
+
+        /* ตั้งค่าพื้นฐานเบื้องต้น */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Sarabun', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* ส่วนหัวข้อและปุ่มเปลี่ยนโหมด */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .btn-theme {
+            padding: 8px 16px;
+            cursor: pointer;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+
+        /* การจัดเลย์เอาต์หน้าจอด้วย Grid (รองรับ Responsive) */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @min-width: 992px {
+            .main-layout {
+                grid-template-columns: 1fr 2fr; /* หน้าจอใหญ่แบ่งเป็น 2 คอลัมน์ */
+            }
+        }
+
+        /* สไตล์ของกล่องเนื้อหา (Card) */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+        }
+
+        /* สไตล์ของฟอร์มกรอกข้อมูล */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            background-color: var(--card-bg);
+            color: var(--text-color);
+        }
+
+        /* สไตล์ของปุ่มต่าง ๆ */
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            transition: 0.2s;
+        }
+
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .btn-danger { background-color: var(--danger-color); color: white; }
+        .btn-action { width: auto; padding: 5px 10px; margin: 2px; font-size: 0.85rem; }
+
+        /* ส่วนของ Dashboard */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .dash-item {
+            background-color: var(--bg-color);
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .dash-num {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        /* ส่วนรายการงาน (Task Item) */
+        .task-item {
+            border-left: 5px solid var(--primary-color);
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: var(--bg-color);
+            border-radius: 0 5px 5px 0;
+            position: relative;
+        }
+
+        /* สีแบ่งตามระดับความสำคัญ */
+        .prio-high { border-left-color: var(--danger-color); }
+        .prio-medium { border-left-color: var(--warning-color); }
+        .prio-low { border-left-color: var(--success-color); }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .task-details {
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            opacity: 0.8;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 0.8rem;
+            color: white;
+            display: inline-block;
+        }
+        
+        .badge-todo { background-color: var(--danger-color); }
+        .badge-doing { background-color: var(--warning-color); color: #333; }
+        .badge-done { background-color: var(--success-color); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- ส่วนหัวของระบบ -->
+        <header>
+            <h1>📝 My To-Do List</h1>
+            <button class="btn-theme" id="themeToggle" onclick="toggleTheme()">เปลี่ยนโหมด 🌙/☀️</button>
+        </header>
+
+        <!-- จัดเลย์เอาต์หน้าจอ -->
+        <div class="main-layout">
+            
+            <!-- คอลัมน์ซ้าย: ฟอร์มเพิ่มงาน และ Dashboard -->
+            <aside>
+                <!-- กล่องรายงานผล Dashboard -->
+                <div class="card">
+                    <h2>📊 สรุปข้อมูล (Dashboard)</h2>
+                    <div class="dashboard-grid">
+                        <div class="dash-item">งานทั้งหมด<div class="dash-num" id="dashTotal">0</div></div>
+                        <div class="dash-item">ยังไม่เสร็จ<div class="dash-num" id="dashPending">0</div></div>
+                        <div class="dash-item">เสร็จแล้ว<div class="dash-num" id="dashDone">0</div></div>
+                    </div>
+                    <div id="dashSubjects" style="font-size: 0.9rem; margin-top: 10px;"></div>
+                    <div id="dashUrgent" style="font-size: 0.9rem; margin-top: 10px; color: var(--danger-color); font-weight: bold;"></div>
+                </div>
+
+                <!-- กล่องฟอร์มกรอกข้อมูล -->
+                <div class="card">
+                    <h2 id="formTitle">➕ เพิ่มงานใหม่</h2>
+                    <form id="taskForm" onsubmit="saveTask(event)">
+                        <input type="hidden" id="taskId"> <!-- ใช้เก็บ ID กรณีแก้ไขงาน -->
+                        
+                        <div class="form-group">
+                            <label for="taskName">ชื่องาน/การบ้าน:</label>
+                            <input type="text" id="taskName" class="form-control" required placeholder="เช่น ส่งรายงานบทที่ 1">
+                        </div>
+                        <div class="form-group">
+                            <label for="taskSubject">รายวิชา:</label>
+                            <input type="text" id="taskSubject" class="form-control" required placeholder="เช่น วิทยาการคำนวณ">
+                        </div>
+                        <div class="form-group">
+                            <label for="taskDeadline">วันที่กำหนดส่ง:</label>
+                            <input type="date" id="taskDeadline" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="taskPriority">ระดับความสำคัญ:</label>
+                            <select id="taskPriority" class="form-control">
+                                <option value="low">ต่ำ (สีเขียว)</option>
+                                <option value="medium" selected>ปานกลาง (สีเหลือง)</option>
+                                <option value="high">สูง (สีแดง)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="submitBtn">บันทึกข้อมูล</button>
+                        <button type="button" class="btn btn-danger" id="cancelEditBtn" style="display:none; margin-top:5px;" onclick="resetForm()">ยกเลิกการแก้ไข</button>
+                    </form>
+                </div>
+            </aside>
+
+            <!-- คอลัมน์ขวา: ตัวกรองค้นหา และ รายการงานทั้งหมด -->
+            <main>
+                <!-- กล่องค้นหาและกรองข้อมูล -->
+                <div class="card">
+                    <h2>🔍 ค้นหาและกรองข้อมูล</h2>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                        <input type="text" id="searchName" class="form-control" placeholder="ค้นหาด้วยชื่องาน..." oninput="renderTasks()">
+                        <input type="text" id="filterSubject" class="form-control" placeholder="กรองตามรายวิชา..." oninput="renderTasks()">
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <select id="filterStatus" class="form-control" onchange="renderTasks()">
+                            <option value="all">แสดงทุกสถานะ</option>
+                            <option value="todo">ยังไม่ทำ</option>
+                            <option value="doing">กำลังทำ</option>
+                            <option value="done">เสร็จแล้ว</option>
+                        </select>
+                        <select id="filterPriority" class="form-control" onchange="renderTasks()">
+                            <option value="all">แสดงทุกความสำคัญ</option>
